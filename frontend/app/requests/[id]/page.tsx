@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 
 import SecurityIntelPanel from "@/components/SecurityIntelPanel";
 import { Button } from "@/components/ui/Button";
@@ -122,7 +122,6 @@ function InlineEdit({ value, onSave, placeholder }: {
 
 export default function RequestDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const router = useRouter();
   const [req, setReq] = useState<ApplicationRequestDetail | null>(null);
   const [assessments, setAssessments] = useState<Assessment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -196,8 +195,6 @@ export default function RequestDetailPage() {
     loadRequest();
   }
 
-  void router;
-
   return (
     <div className="flex gap-6 p-6" style={{ minHeight: "100vh", background: "#0f1117" }}>
       {/* Main content */}
@@ -266,16 +263,7 @@ export default function RequestDetailPage() {
 
         {/* Security Intelligence Panel */}
         {req.asset_id && (
-          <div className="p-4 rounded" style={{ background: "#131720", border: "0.5px solid #1e2433" }}>
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-semibold" style={{ color: "#818cf8" }}>Security Intelligence</h2>
-              <Button
-                onClick={handleRescan}
-                style={{ fontSize: 12, padding: "4px 10px", background: "transparent", border: "0.5px solid #1e2433", color: "#64748b" }}
-              >
-                Re-scan
-              </Button>
-            </div>
+          <div className="rounded" style={{ background: "#131720", border: "0.5px solid #1e2433" }}>
             <SecurityIntelPanel
               key={panelKey}
               assetId={req.asset_id}
@@ -345,7 +333,7 @@ export default function RequestDetailPage() {
       </div>
 
       {/* Sidebar */}
-      <div className="shrink-0 flex flex-col gap-4" style={{ width: 280 }}>
+      <div className="shrink-0 flex flex-col gap-4 w-72">
 
         {/* Current status + advance */}
         <div className="p-4 rounded" style={{ background: "#131720", border: "0.5px solid #1e2433" }}>
