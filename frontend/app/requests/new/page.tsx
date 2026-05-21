@@ -12,7 +12,7 @@ import {
   getAssets,
   getVendor,
 } from "@/lib/api";
-import type { Asset, RequestCriticality, Vendor } from "@/lib/types";
+import type { Asset, AssetType, DataClassification, RequestCriticality, Vendor, VendorCategory } from "@/lib/types";
 
 // ── types ─────────────────────────────────────────────────────────────────────
 
@@ -464,7 +464,7 @@ export default function NewRequestPage() {
           name: state.newVendorName,
           criticality: state.criticality || "Medium",
           status: "Active",
-          category: state.newVendorCategory as never,
+          category: state.newVendorCategory as VendorCategory,
           country: state.newVendorCountry || null,
           primary_contact_email: state.newVendorEmail,
           website: null,
@@ -478,12 +478,12 @@ export default function NewRequestPage() {
         const a = await createAsset({
           vendor_id: vendorId!,
           name: state.newAssetName,
-          type: state.newAssetType as never,
+          type: state.newAssetType as AssetType,
           version: state.newAssetVersion,
           description: null,
           owner: null,
           license_expiry: null,
-          data_classification: state.newAssetClassification as never,
+          data_classification: state.newAssetClassification as DataClassification,
         });
         assetId = a.id;
       }
