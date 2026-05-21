@@ -14,6 +14,7 @@ from app.api.v1.health import router as health_router
 from app.api.v1.notifications import router as notifications_router
 from app.api.v1.risks import router as risks_router
 from app.api.v1.security import router as security_router
+from app.api.v1.application_requests import router as application_requests_router
 from app.api.v1.vendors import router as vendors_router
 from app.core.database import engine
 
@@ -46,3 +47,4 @@ app.include_router(security_router, prefix="/api/v1")
 app.include_router(dashboard_router, prefix="/api/v1")
 app.include_router(audit_logs_router, prefix="/api/v1")
 app.include_router(notifications_router, prefix="/api/v1")
+app.include_router(application_requests_router, prefix="/api/v1")
