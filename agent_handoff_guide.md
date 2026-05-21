@@ -255,6 +255,20 @@ tprm-app/
 - ✅ Sidebar updated: "Audit Logs" nav item added
 - ✅ `AuditLog` model fixed: `action` changed from `Mapped[AuditAction]` to `Mapped[str]` with explicit value-based enum type (no migration needed — DB schema unchanged)
 
+### Application Request Workflow (New Module)
+- ✅ Alembic migration `0006_application_requests.py` — `application_requests` and `application_request_history` tables; `applicationrequeststatus` and `applicationrequestcriticality` PostgreSQL enums
+- ✅ `ApplicationRequest` + `ApplicationRequestHistory` SQLAlchemy models (`backend/app/models/application_request.py`)
+- ✅ Pydantic schemas: `ApplicationRequestCreate`, `ApplicationRequestUpdate`, `ApplicationRequestRead`, `ApplicationRequestDetail`, `StatusChangePayload`, `ApprovePayload`, `RejectPayload`, `HistoryRead` (`backend/app/schemas/application_request.py`)
+- ✅ Scan wrapper service: `run_request_scan(asset_id, request_id)` — calls `run_full_scan` then auto-advances request status from `security_scan → assessment` (`backend/app/services/request_scan.py`)
+- ✅ 9 REST endpoints under `GET|POST /api/v1/application-requests`, `GET|PUT /api/v1/application-requests/{id}`, `PUT /{id}/status`, `POST /{id}/approve`, `POST /{id}/reject`, `POST /{id}/rescan`, `GET /{id}/history`
+- ✅ TypeScript types: `ApplicationRequest`, `RequestHistory`, `ApplicationRequestDetail`, `RequestStatus`, `RequestCriticality` added to `frontend/lib/types.ts`
+- ✅ 9 API functions: `getApplicationRequests`, `getApplicationRequest`, `createApplicationRequest`, `updateApplicationRequest`, `changeRequestStatus`, `approveRequest`, `rejectRequest`, `rescanRequest`, `getRequestHistory` added to `frontend/lib/api.ts`
+- ✅ Sidebar: "Requests" nav item added above Vendors with badge showing count of `new` + `review` requests (`frontend/components/Sidebar.tsx`)
+- ✅ Kanban board (`/requests`): horizontal 6-column layout; client-side grouping from single list call; filter bar (search, criticality, assigned to); clickable cards with criticality badge, days in stage, scan indicator
+- ✅ 4-step wizard (`/requests/new`): Request Details → Vendor (find or create inline) → Asset (find or create inline) → Review & Submit; vendor/asset created on final submit only; auto-scan checkbox (defaults true)
+- ✅ Request detail page (`/requests/[id]`): main content (header, vendor card, asset card, SecurityIntelPanel, assessments by vendor, history timeline) + right sidebar (status advance, assign, approve/reject with inline comment form, quick links)
+- ✅ `SecurityIntelPanel` modified: optional `onScan?: () => Promise<void>` prop overrides the scan trigger (used by request detail to call rescan endpoint instead of direct asset scan)
+
 ### Phase 7 — Integrations (optional)
 - ⬜ ServiceNow webhook receiver: `POST /api/v1/integrations/servicenow/webhook`
 - ⬜ OneTrust sync endpoint: `POST /api/v1/integrations/onetrust/sync`
@@ -341,3 +355,11 @@ tprm-app/
 - **AI Check base templates have 0 questions** — The existing `assessment_templates.py` service returns `[]` for `ai_check`. The 4 seeded AI Check base templates have no questions. The description notes that the AI service generates its analysis from vendor and asset data, not from a question list. Users can add custom questions to a duplicated AI Check template to supplement the automated analysis. The `_resolve_questions` fallback to the hardcoded service returns `[]` for ai_check, which is consistent.
 - **Template resolution unified for all 4 types** — All 4 assessment types (self_assessment, trust_center, access_to_information, ai_check) now go through the same DB-first resolution in `_resolve_questions`: active custom template → base template → hardcoded fallback. The previous special case `if assessment_type != "self_assessment": return get_template_questions(...)` has been removed. The hardcoded service remains as the final safety net.
 - **Tabbed template list URL structure** — The active tab is stored in `?type=self_assessment|trust_center|access_to_information|ai_check`. The default (no param) is `self_assessment`. The Sidebar "Templates" link (`/assessments/templates`) always opens the Self Assessment tab. To deep-link to a specific tab, use e.g. `/assessments/templates?type=trust_center`.
+- **Application Request criticality is a separate enum** — `applicationrequestcriticality` PostgreSQL enum uses the same values as `vendorcriticality` (Low/Medium/High/Critical) but is an independent type. This is intentional: if vendor criticality values change in the future, request criticality stays stable. Do not combine these enums.
+- **`changed_by` is caller-provided string** — all status changes, approvals, and rejections accept `changed_by: str` in the request body. The frontend currently sends `"System"` as a placeholder. This field is ready for real auth when the user management module is added.
+- **Wizard creates vendor/asset on final submit only** — no intermediate API calls until Step 4. If the user abandons the wizard after entering new vendor/asset details, no orphaned records are created.
+- **Kanban fetches all requests (limit 200)** — the board calls `GET /api/v1/application-requests?limit=200` with no status filter and groups client-side. Increase the limit or add server-side pagination if the dataset grows beyond a few hundred requests.
+- **`last_status_changed_at` is the source of truth for "days in stage"** — updated atomically with every status change via `PUT /status`, `POST /approve`, `POST /reject`, and on auto-scan creation. The Kanban uses this field to avoid N+1 history queries per card.
+- **Assessments on detail page are vendor-scoped** — there is no direct `request_id → assessment` FK. The detail page shows assessments filtered by `vendor_id`. This is intentional and labeled "Assessments for this vendor" in the UI.
+- **SecurityIntelPanel `onScan` prop** — optional override for the scan trigger. When provided, it replaces `triggerSecurityScan(assetId)` inside the panel's "Scan All Sources" button. Used by the request detail page to call `rescanRequest(id)` instead of the direct asset scan endpoint.
+- **Scan auto-advance only on creation** — `run_request_scan` auto-advances status from `security_scan → assessment` after the scan completes. Manual rescans (via the Re-scan button on the detail page) also auto-advance via the same wrapper. If a user manually advances past `security_scan` before the scan completes, the auto-advance is skipped (status guard: `if req.status == "security_scan"`).
