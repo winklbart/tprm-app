@@ -350,9 +350,10 @@ function Stat({ label, value, color }: { label: string; value: number; color: st
 interface Props {
   assetId: number;
   vendorId: number;
+  onScan?: () => Promise<void>;
 }
 
-export default function SecurityIntelPanel({ assetId, vendorId }: Props) {
+export default function SecurityIntelPanel({ assetId, vendorId, onScan }: Props) {
   const router = useRouter();
   const [results, setResults] = useState<SecurityScanResult[]>([]);
   const [scanning, setScanning] = useState(false);
@@ -389,7 +390,11 @@ export default function SecurityIntelPanel({ assetId, vendorId }: Props) {
     setSelectedCveIds(new Set());
     setBulkStatus(null);
     try {
-      await triggerSecurityScan(assetId);
+      if (onScan) {
+        await onScan();
+      } else {
+        await triggerSecurityScan(assetId);
+      }
       await fetchStatus();
       pollRef.current = setInterval(fetchStatus, 2000);
     } catch (e: unknown) {
