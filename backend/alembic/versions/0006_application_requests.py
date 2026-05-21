@@ -33,7 +33,7 @@ def upgrade() -> None:
 
     op.create_table(
         "application_requests",
-        sa.Column("id", sa.Integer(), primary_key=True),
+        sa.Column("id", sa.Integer(), primary_key=True, index=True),
         sa.Column("title", sa.String(500), nullable=False),
         sa.Column("description", sa.Text()),
         sa.Column("requester_name", sa.String(255), nullable=False),
@@ -68,7 +68,7 @@ def upgrade() -> None:
 
     op.create_table(
         "application_request_history",
-        sa.Column("id", sa.Integer(), primary_key=True),
+        sa.Column("id", sa.Integer(), primary_key=True, index=True),
         sa.Column(
             "request_id",
             sa.Integer(),
