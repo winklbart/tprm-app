@@ -27,6 +27,7 @@ from app.schemas.asset import AssetRead
 from app.schemas.common import PaginatedResponse
 from app.schemas.security import ScanResultRead
 from app.schemas.vendor import VendorRead
+from app.services.request_scan import run_request_scan
 from app.services.security_intel.orchestrator import SOURCES, create_pending_results
 
 router = APIRouter(prefix="/application-requests", tags=["application-requests"])
@@ -151,8 +152,6 @@ def create_request(
     db.refresh(req)
 
     if should_auto_scan:
-        from app.services.request_scan import run_request_scan
-
         async def _bg() -> None:
             await run_in_threadpool(run_request_scan, req.asset_id, req.id)
 
@@ -171,7 +170,7 @@ def update_request(
     if not req:
         raise HTTPException(status_code=404, detail="Application request not found")
 
-    updates = {k: v for k, v in payload.model_dump().items() if v is not None}
+    updates = payload.model_dump(exclude_unset=True)
     for k, v in updates.items():
         setattr(req, k, v)
     req.updated_at = datetime.utcnow()
@@ -211,6 +210,8 @@ def approve_request(
     req = db.get(ApplicationRequest, request_id)
     if not req:
         raise HTTPException(status_code=404, detail="Application request not found")
+    if req.status in ("approved", "rejected"):
+        raise HTTPException(status_code=409, detail=f"Cannot approve a request with status '{req.status}'")
 
     old_status = req.status
     req.status = "approved"
@@ -234,6 +235,8 @@ def reject_request(
     req = db.get(ApplicationRequest, request_id)
     if not req:
         raise HTTPException(status_code=404, detail="Application request not found")
+    if req.status in ("approved", "rejected"):
+        raise HTTPException(status_code=409, detail=f"Cannot reject a request with status '{req.status}'")
 
     old_status = req.status
     req.status = "rejected"
@@ -260,8 +263,6 @@ def rescan_request(
         raise HTTPException(status_code=422, detail="Request has no linked asset to scan")
 
     create_pending_results(db, req.asset_id)
-
-    from app.services.request_scan import run_request_scan
 
     async def _bg() -> None:
         await run_in_threadpool(run_request_scan, req.asset_id, req.id)

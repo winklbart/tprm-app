@@ -1,14 +1,14 @@
 # backend/app/schemas/application_request.py
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr
 
 from app.schemas.asset import AssetRead
 from app.schemas.security import ScanResultRead
 from app.schemas.vendor import VendorRead
 
-VALID_STATUSES = ["new", "vendor_check", "security_scan", "assessment", "review", "approved", "rejected"]
-VALID_CRITICALITIES = ["Low", "Medium", "High", "Critical"]
+VALID_STATUSES = frozenset(["new", "vendor_check", "security_scan", "assessment", "review", "approved", "rejected"])
+VALID_CRITICALITIES = frozenset(["Low", "Medium", "High", "Critical"])
 
 
 class HistoryRead(BaseModel):
@@ -27,7 +27,7 @@ class ApplicationRequestCreate(BaseModel):
     title: str
     description: str | None = None
     requester_name: str
-    requester_email: str
+    requester_email: EmailStr
     business_justification: str | None = None
     servicenow_reference: str | None = None
     criticality: str
@@ -73,7 +73,7 @@ class ApplicationRequestRead(BaseModel):
     title: str
     description: str | None
     requester_name: str
-    requester_email: str
+    requester_email: EmailStr
     business_justification: str | None
     servicenow_reference: str | None
     criticality: str
