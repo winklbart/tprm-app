@@ -12,6 +12,7 @@ import type {
   CSVImportResult,
   DashboardData,
   PaginatedResponse,
+  RequestCriticality,
   RequestHistory,
   Risk,
   RiskCategory,
@@ -360,6 +361,34 @@ export function getVulnerabilities(assetId: number): Promise<AssetVulnerability[
 
 // --- Application Requests ---
 
+export interface ApplicationRequestCreatePayload {
+  title: string;
+  description?: string | null;
+  requester_name: string;
+  requester_email: string;
+  business_justification?: string | null;
+  servicenow_reference?: string | null;
+  criticality: RequestCriticality;
+  vendor_id?: number | null;
+  asset_id?: number | null;
+  assigned_to?: string | null;
+  auto_scan?: boolean;
+}
+
+export interface ApplicationRequestUpdatePayload {
+  title?: string;
+  description?: string | null;
+  requester_name?: string;
+  requester_email?: string;
+  business_justification?: string | null;
+  servicenow_reference?: string | null;
+  criticality?: string;
+  vendor_id?: number | null;
+  asset_id?: number | null;
+  assigned_to?: string | null;
+  approver?: string | null;
+}
+
 export interface ApplicationRequestFilters {
   search?: string;
   status?: string;
@@ -387,14 +416,14 @@ export function getApplicationRequest(id: number): Promise<ApplicationRequestDet
   return fetchApi(`/api/v1/application-requests/${id}`);
 }
 
-export function createApplicationRequest(payload: object): Promise<ApplicationRequest> {
+export function createApplicationRequest(payload: ApplicationRequestCreatePayload): Promise<ApplicationRequest> {
   return fetchApi("/api/v1/application-requests", {
     method: "POST",
     body: JSON.stringify(payload),
   });
 }
 
-export function updateApplicationRequest(id: number, payload: object): Promise<ApplicationRequest> {
+export function updateApplicationRequest(id: number, payload: ApplicationRequestUpdatePayload): Promise<ApplicationRequest> {
   return fetchApi(`/api/v1/application-requests/${id}`, {
     method: "PUT",
     body: JSON.stringify(payload),
