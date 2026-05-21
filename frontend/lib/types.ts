@@ -260,3 +260,55 @@ export interface CSVImportResult {
   imported: number;
   errors: string[];
 }
+
+// --- Application Requests ---
+
+export type RequestStatus =
+  | "new"
+  | "vendor_check"
+  | "security_scan"
+  | "assessment"
+  | "review"
+  | "approved"
+  | "rejected";
+
+export type RequestCriticality = "Low" | "Medium" | "High" | "Critical";
+
+export interface ApplicationRequest {
+  id: number;
+  title: string;
+  description: string | null;
+  requester_name: string;
+  requester_email: string;
+  business_justification: string | null;
+  servicenow_reference: string | null;
+  criticality: RequestCriticality;
+  status: RequestStatus;
+  vendor_id: number | null;
+  asset_id: number | null;
+  assigned_to: string | null;
+  approver: string | null;
+  approval_comment: string | null;
+  approved_at: string | null;
+  rejected_at: string | null;
+  last_status_changed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RequestHistory {
+  id: number;
+  request_id: number;
+  from_status: string | null;
+  to_status: string;
+  changed_by: string;
+  comment: string | null;
+  created_at: string;
+}
+
+export interface ApplicationRequestDetail extends ApplicationRequest {
+  vendor: Vendor | null;
+  asset: Asset | null;
+  history: RequestHistory[];
+  scan_results: SecurityScanResult[];
+}

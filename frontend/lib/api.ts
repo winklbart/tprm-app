@@ -1,4 +1,6 @@
 import type {
+  ApplicationRequest,
+  ApplicationRequestDetail,
   Assessment,
   AssessmentStatus,
   AssessmentTemplate,
@@ -10,6 +12,7 @@ import type {
   CSVImportResult,
   DashboardData,
   PaginatedResponse,
+  RequestHistory,
   Risk,
   RiskCategory,
   RiskStatus,
@@ -353,4 +356,85 @@ export function getSecurityScanStatus(assetId: number): Promise<SecurityScanResu
 
 export function getVulnerabilities(assetId: number): Promise<AssetVulnerability[]> {
   return fetchApi(`/api/v1/assets/${assetId}/vulnerabilities`);
+}
+
+// --- Application Requests ---
+
+export interface ApplicationRequestFilters {
+  search?: string;
+  status?: string;
+  criticality?: string;
+  assigned_to?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export function getApplicationRequests(
+  filters: ApplicationRequestFilters = {},
+): Promise<PaginatedResponse<ApplicationRequest>> {
+  const params = new URLSearchParams();
+  if (filters.search) params.set("search", filters.search);
+  if (filters.status) params.set("status", filters.status);
+  if (filters.criticality) params.set("criticality", filters.criticality);
+  if (filters.assigned_to) params.set("assigned_to", filters.assigned_to);
+  if (filters.limit != null) params.set("limit", String(filters.limit));
+  if (filters.offset != null) params.set("offset", String(filters.offset));
+  const qs = params.toString();
+  return fetchApi(`/api/v1/application-requests${qs ? `?${qs}` : ""}`);
+}
+
+export function getApplicationRequest(id: number): Promise<ApplicationRequestDetail> {
+  return fetchApi(`/api/v1/application-requests/${id}`);
+}
+
+export function createApplicationRequest(payload: object): Promise<ApplicationRequest> {
+  return fetchApi("/api/v1/application-requests", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateApplicationRequest(id: number, payload: object): Promise<ApplicationRequest> {
+  return fetchApi(`/api/v1/application-requests/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function changeRequestStatus(
+  id: number,
+  payload: { to_status: string; changed_by: string; comment?: string },
+): Promise<ApplicationRequest> {
+  return fetchApi(`/api/v1/application-requests/${id}/status`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function approveRequest(
+  id: number,
+  payload: { approver: string; changed_by: string; comment?: string },
+): Promise<ApplicationRequest> {
+  return fetchApi(`/api/v1/application-requests/${id}/approve`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function rejectRequest(
+  id: number,
+  payload: { reason: string; changed_by: string },
+): Promise<ApplicationRequest> {
+  return fetchApi(`/api/v1/application-requests/${id}/reject`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function rescanRequest(id: number): Promise<void> {
+  return fetchApi(`/api/v1/application-requests/${id}/rescan`, { method: "POST" });
+}
+
+export function getRequestHistory(id: number): Promise<RequestHistory[]> {
+  return fetchApi(`/api/v1/application-requests/${id}/history`);
 }
