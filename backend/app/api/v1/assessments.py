@@ -1,3 +1,4 @@
+import logging
 import secrets
 import smtplib
 from datetime import datetime
@@ -12,10 +13,14 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.models.assessment import Assessment
 from app.models.assessment_template import AssessmentTemplate, AssessmentTemplateQuestion
+from app.models.assessment_acceptance import AssessmentAcceptance
 from app.models.vendor import Vendor
 from app.schemas.assessment import AssessmentCreate, AssessmentRead, AssessmentUpdate
 from app.schemas.common import PaginatedResponse
+from app.services.acceptance_criteria import evaluate_acceptance
 from app.services.assessment_templates import get_template_questions
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/assessments", tags=["assessments"])
 public_router = APIRouter(prefix="/public/assessments", tags=["public"])
@@ -174,6 +179,42 @@ def update_assessment(assessment_id: int, payload: AssessmentUpdate, db: Session
         setattr(assessment, field, value)
     db.commit()
     db.refresh(assessment)
+
+    # After assessment is marked as Completed, evaluate acceptance
+    if assessment.status == "Completed" and assessment.ai_result:
+        logger.info(f"Evaluating acceptance for assessment {assessment.id}")
+
+        # Extract OSINT data from assessment
+        osint_score = assessment.ai_result.get("overall_score", 0.0)
+        findings = assessment.ai_result.get("findings", [])
+
+        # Check findings for KEV and sanction indicators
+        kev_match = any("KEV" in str(f) for f in findings)
+        sanction_match = any("sanction" in str(f).lower() for f in findings)
+
+        # Get tier if available from vendor or default to None
+        vendor = db.get(Vendor, assessment.vendor_id)
+        tier = vendor.tier if vendor and hasattr(vendor, "tier") else None
+
+        # Evaluate acceptance
+        result = evaluate_acceptance(
+            osint_score=osint_score,
+            kev_match=kev_match,
+            sanction_match=sanction_match,
+            tier=tier,
+        )
+
+        # Record the evaluation
+        acceptance = AssessmentAcceptance(
+            assessment_id=assessment.id,
+            result=result,
+            evaluated_at=datetime.utcnow(),
+        )
+        db.add(acceptance)
+        db.commit()
+
+        logger.info(f"Assessment {assessment.id} acceptance result: {result}")
+
     vendor = db.get(Vendor, assessment.vendor_id)
     return _with_vendor_name(assessment, vendor.name if vendor else None)
 
@@ -305,5 +346,41 @@ def submit_public_assessment(token: str, payload: PublicSubmitPayload, db: Sessi
     assessment.completed_at = datetime.utcnow()
     db.commit()
     db.refresh(assessment)
+
+    # After assessment is marked as Completed, evaluate acceptance
+    if assessment.status == "Completed" and assessment.ai_result:
+        logger.info(f"Evaluating acceptance for assessment {assessment.id}")
+
+        # Extract OSINT data from assessment
+        osint_score = assessment.ai_result.get("overall_score", 0.0)
+        findings = assessment.ai_result.get("findings", [])
+
+        # Check findings for KEV and sanction indicators
+        kev_match = any("KEV" in str(f) for f in findings)
+        sanction_match = any("sanction" in str(f).lower() for f in findings)
+
+        # Get tier if available from vendor or default to None
+        vendor = db.get(Vendor, assessment.vendor_id)
+        tier = vendor.tier if vendor and hasattr(vendor, "tier") else None
+
+        # Evaluate acceptance
+        result = evaluate_acceptance(
+            osint_score=osint_score,
+            kev_match=kev_match,
+            sanction_match=sanction_match,
+            tier=tier,
+        )
+
+        # Record the evaluation
+        acceptance = AssessmentAcceptance(
+            assessment_id=assessment.id,
+            result=result,
+            evaluated_at=datetime.utcnow(),
+        )
+        db.add(acceptance)
+        db.commit()
+
+        logger.info(f"Assessment {assessment.id} acceptance result: {result}")
+
     vendor = db.get(Vendor, assessment.vendor_id)
     return _with_vendor_name(assessment, vendor.name if vendor else None)
