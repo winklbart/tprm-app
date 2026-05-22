@@ -1,14 +1,20 @@
 """Orchestrates vendor-level OSINT scans (mirrors security_intel.orchestrator)."""
 from __future__ import annotations
 
+import logging
 from datetime import datetime
 
 from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
+from app.models.asset import Asset
 from app.models.vendor import Vendor
 from app.models.vendor_osint import VendorOSINTResult, VendorOSINTSnapshot
+from app.models.vendor_tier_assignment import VendorTierAssignment
 from app.services.vendor_osint import ai_osint, crtsh, dns_check, hibp, sanctions, tls_headers
+from app.services.tiering import determine_tier
+
+logger = logging.getLogger(__name__)
 
 # ai_osint runs last because it synthesizes the other sources.
 SOURCE_FNS = {
@@ -91,5 +97,26 @@ def run_full_scan(vendor_id: int) -> None:
         for source in SOURCES:
             _run_one(db, vendor, source, SOURCE_FNS[source])
         _write_snapshot(db, vendor_id)
+
+        # After all OSINT scans complete, determine tier for each vendor
+        logger.info("Determining tiers for scanned vendors...")
+        try:
+            asset = db.query(Asset).filter(Asset.vendor_id == vendor.id).first()
+            tier = determine_tier(vendor, asset)
+
+            assignment = VendorTierAssignment(
+                vendor_id=vendor.id,
+                asset_id=asset.id if asset else None,
+                tier=tier,
+                determined_by="osint_scan",
+                evaluated_at=datetime.utcnow(),
+            )
+            db.add(assignment)
+            logger.debug(f"Assigned Tier {tier} to vendor {vendor.id}")
+        except Exception as e:
+            logger.error(f"Failed to determine tier for vendor {vendor.id}: {e}")
+
+        db.commit()
+        logger.info("Tier determination complete")
     finally:
         db.close()
