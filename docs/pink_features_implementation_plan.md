@@ -40,10 +40,12 @@ Vendor-OSINT spiegelt das bestehende asset-bezogene `security_intel`-Muster
 - [x] AP2.3 `dns_check.py` (SPF / DMARC / MX via dnspython)
 - [x] AP2.4 `tls_headers.py` (HTTPS + Security-Header)
 - [x] AP2.5 `sanctions.py` (OpenSanctions Match-API)
+  - **TODO:** OpenSanctions Auth — API-Key konfigurieren
 
 ## Phase 3 — KI-OSINT-Synthese + UI  [x]
 - [x] AP3.1 `ai_osint.py` — Claude + `web_search`, strukturiertes JSON
       (score/summary/findings/suggested_risks/enrichment)
+  - **TODO:** Claude API Key (`x-api-key`) konfigurieren — 401 Auth-Fehler
 - [x] AP3.2 `frontend/components/VendorOSINTPanel.tsx` (Score, Quellen, Polling)
 - [x] AP3.3 Panel auf Vendor-Detailseite eingehängt (`app/vendors/[id]/page.tsx`)
 
