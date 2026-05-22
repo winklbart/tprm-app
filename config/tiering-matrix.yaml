@@ -1,0 +1,25 @@
+# config/tiering-matrix.yaml
+# 4×4 Lookup Table: Vendor Criticality × Asset Data Classification
+# Determines risk tier (1-4) based on impact of compromise
+# Tier 1: Low risk, Tier 4: Critical risk
+tiers:
+  Low:
+    Public: 1
+    Internal: 1
+    Confidential: 2
+    Restricted: 3
+  Medium:
+    Public: 1
+    Internal: 2
+    Confidential: 3
+    Restricted: 4
+  High:
+    Public: 2
+    Internal: 3
+    Confidential: 4
+    Restricted: 4
+  Critical:
+    Public: 3
+    Internal: 4
+    Confidential: 4
+    Restricted: 4

@@ -1,0 +1,35 @@
+# config/acceptance-criteria.yaml
+# Rule-based acceptance evaluation
+# Inputs: osint_score (0-100), kev_match (bool), sanction_match (bool), tier (1-4)
+# Rules evaluated top-to-bottom, first match wins
+# Output: pass | review | reject
+rules:
+  - id: "kev_automatic_reject"
+    description: "Known Exploited Vulnerability detected"
+    condition: "kev_match == true"
+    result: "reject"
+
+  - id: "sanction_automatic_reject"
+    description: "Vendor matches sanctions list"
+    condition: "sanction_match == true"
+    result: "reject"
+
+  - id: "tier4_low_osint_review"
+    description: "Tier 4 vendor with low OSINT confidence"
+    condition: "tier == 4 and osint_score < 50"
+    result: "review"
+
+  - id: "osint_failing_score"
+    description: "OSINT score below threshold"
+    condition: "osint_score < 40"
+    result: "review"
+
+  - id: "osint_good_score"
+    description: "OSINT score acceptable"
+    condition: "osint_score >= 70"
+    result: "pass"
+
+  - id: "default_review"
+    description: "No specific criteria matched, manual review recommended"
+    condition: "true"
+    result: "review"
