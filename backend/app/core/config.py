@@ -24,5 +24,9 @@ class Settings(BaseSettings):
     nvd_api_key: str = ""
     hibp_api_key: str = ""
 
+    # OSINT (optional, free-tier keys; crt.sh / DNS / TLS need no key)
+    virustotal_api_key: str = ""
+    opensanctions_api_key: str = ""
+
 
 settings = Settings()

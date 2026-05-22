@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/Card";
 import { Input, Select } from "@/components/ui/Input";
 import { Pagination } from "@/components/ui/Pagination";
 import { Topbar } from "@/components/ui/Topbar";
-import { deleteVendor, getVendors } from "@/lib/api";
+import { deleteVendor, getVendors, triggerBulkOsintScan } from "@/lib/api";
 import type { PaginatedResponse, Vendor, VendorCategory, VendorCriticality, VendorStatus } from "@/lib/types";
 
 const LIMIT = 25;
@@ -47,6 +47,23 @@ export default function VendorsPage() {
 
   useEffect(() => { load(); }, [load]);
 
+  const [bulkMsg, setBulkMsg] = useState<string | null>(null);
+  const [bulkRunning, setBulkRunning] = useState(false);
+
+  const handleBulkOsint = async () => {
+    if (!confirm("OSINT-Check für alle noch nicht geprüften Bestandskunden starten?")) return;
+    setBulkRunning(true);
+    setBulkMsg(null);
+    try {
+      const res = await triggerBulkOsintScan(true);
+      setBulkMsg(res.count > 0 ? `OSINT-Check für ${res.count} Vendor(en) gestartet (läuft im Hintergrund).` : "Alle Vendors sind bereits geprüft.");
+    } catch (e: unknown) {
+      setBulkMsg(e instanceof Error ? e.message : "Bulk-Scan fehlgeschlagen");
+    } finally {
+      setBulkRunning(false);
+    }
+  };
+
   const handleDelete = async (id: number, name: string) => {
     if (!confirm(`Delete vendor "${name}"? This cannot be undone.`)) return;
     await deleteVendor(id);
@@ -59,6 +76,9 @@ export default function VendorsPage() {
         title="Vendors"
         actions={
           <>
+            <Button variant="secondary" size="sm" onClick={handleBulkOsint} disabled={bulkRunning}>
+              {bulkRunning ? "Starte…" : "OSINT: Bestandskunden prüfen"}
+            </Button>
             <Link href="/vendors/import">
               <Button variant="secondary" size="sm">Import CSV</Button>
             </Link>
@@ -68,6 +88,10 @@ export default function VendorsPage() {
           </>
         }
       />
+
+      {bulkMsg && (
+        <p className="text-sm mb-3" style={{ color: "#86efac" }}>{bulkMsg}</p>
+      )}
 
       <div className="flex flex-wrap gap-3 mb-4">
         <Input

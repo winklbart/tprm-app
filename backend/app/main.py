@@ -12,6 +12,7 @@ from app.api.v1.audit_logs import router as audit_logs_router
 from app.api.v1.dashboard import router as dashboard_router
 from app.api.v1.health import router as health_router
 from app.api.v1.notifications import router as notifications_router
+from app.api.v1.osint import router as osint_router
 from app.api.v1.risks import router as risks_router
 from app.api.v1.security import router as security_router
 from app.api.v1.application_requests import router as application_requests_router
@@ -44,6 +45,7 @@ app.include_router(assessments_router, prefix="/api/v1")
 app.include_router(assessments_public_router, prefix="/api/v1")
 app.include_router(assessment_templates_router, prefix="/api/v1")
 app.include_router(security_router, prefix="/api/v1")
+app.include_router(osint_router, prefix="/api/v1")
 app.include_router(dashboard_router, prefix="/api/v1")
 app.include_router(audit_logs_router, prefix="/api/v1")
 app.include_router(notifications_router, prefix="/api/v1")

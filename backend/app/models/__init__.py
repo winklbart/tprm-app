@@ -6,6 +6,7 @@ from app.models.audit_log import AuditLog
 from app.models.finding import Finding
 from app.models.risk import Risk
 from app.models.vendor import Vendor
+from app.models.vendor_osint import VendorOSINTResult, VendorOSINTSnapshot
 
 __all__ = [
     "ApplicationRequest",
@@ -18,4 +19,6 @@ __all__ = [
     "Risk",
     "Finding",
     "AuditLog",
+    "VendorOSINTResult",
+    "VendorOSINTSnapshot",
 ]

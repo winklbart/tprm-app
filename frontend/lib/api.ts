@@ -11,6 +11,9 @@ import type {
   AuditLog,
   CSVImportResult,
   DashboardData,
+  EnrichmentSuggestion,
+  OSINTResult,
+  OSINTRollup,
   PaginatedResponse,
   RequestCriticality,
   RequestHistory,
@@ -357,6 +360,42 @@ export function getSecurityScanStatus(assetId: number): Promise<SecurityScanResu
 
 export function getVulnerabilities(assetId: number): Promise<AssetVulnerability[]> {
   return fetchApi(`/api/v1/assets/${assetId}/vulnerabilities`);
+}
+
+// --- Vendor OSINT ---
+
+export function triggerOsintScan(vendorId: number): Promise<{ message: string }> {
+  return fetchApi(`/api/v1/vendors/${vendorId}/osint-scan`, { method: "POST" });
+}
+
+export function getOsintStatus(vendorId: number): Promise<OSINTResult[]> {
+  return fetchApi(`/api/v1/vendors/${vendorId}/osint-scan/status`);
+}
+
+export function getOsintRollup(vendorId: number): Promise<OSINTRollup> {
+  return fetchApi(`/api/v1/vendors/${vendorId}/osint`);
+}
+
+export function getEnrichmentSuggestions(vendorId: number): Promise<EnrichmentSuggestion[]> {
+  return fetchApi(`/api/v1/vendors/${vendorId}/enrichment-suggestions`);
+}
+
+export function applyEnrichment(
+  vendorId: number,
+  fields: Record<string, string>,
+): Promise<{ applied: Record<string, unknown> }> {
+  return fetchApi(`/api/v1/vendors/${vendorId}/apply-enrichment`, {
+    method: "POST",
+    body: JSON.stringify({ fields }),
+  });
+}
+
+export function triggerBulkOsintScan(
+  onlyUnchecked = true,
+): Promise<{ message: string; vendor_ids: number[]; count: number }> {
+  return fetchApi(`/api/v1/vendors/osint-scan/bulk?only_unchecked=${onlyUnchecked}`, {
+    method: "POST",
+  });
 }
 
 // --- Application Requests ---

@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { AssessmentStatusBadge, CriticalityBadge, RiskScoreBadge, RiskStatusBadge, StatusBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Topbar } from "@/components/ui/Topbar";
+import VendorOSINTPanel from "@/components/VendorOSINTPanel";
 import { getVendorProfile } from "@/lib/api";
 import type { AssessmentStatus, RiskStatus, VendorProfile } from "@/lib/types";
 import { ASSESSMENT_TYPE_LABELS } from "@/lib/types";
@@ -17,11 +18,15 @@ export default function VendorProfilePage() {
   const [profile, setProfile] = useState<VendorProfile | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const loadProfile = useCallback(() => {
     getVendorProfile(Number(id))
       .then(setProfile)
       .catch((e: unknown) => setError(e instanceof Error ? e.message : "Failed to load"));
   }, [id]);
+
+  useEffect(() => {
+    loadProfile();
+  }, [loadProfile]);
 
   if (error) return <p className="text-sm mt-8 text-center" style={{ color: "#f87171" }}>{error}</p>;
   if (!profile) return <p className="text-sm mt-8 text-center" style={{ color: "#64748b" }}>Loading…</p>;
@@ -67,6 +72,9 @@ export default function VendorProfilePage() {
           )}
         </div>
       </Card>
+
+      {/* OSINT */}
+      <VendorOSINTPanel vendorId={Number(id)} onApplied={loadProfile} />
 
       {/* Assets */}
       <SectionCard

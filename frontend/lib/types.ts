@@ -132,6 +132,42 @@ export interface SecurityScanResult {
   created_at: string;
 }
 
+export type OSINTSource = "hibp" | "crtsh" | "dns" | "tls_headers" | "sanctions" | "ai_osint";
+
+export interface OSINTResult {
+  id: number;
+  vendor_id: number;
+  source: OSINTSource;
+  status: ScanStatus;
+  results: Record<string, unknown> | null;
+  error: string | null;
+  scanned_at: string | null;
+  created_at: string;
+}
+
+export interface OSINTSnapshot {
+  id: number;
+  vendor_id: number;
+  overall_score: number | null;
+  summary: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export interface OSINTRollup {
+  vendor_id: number;
+  latest_snapshot: OSINTSnapshot | null;
+  results: OSINTResult[];
+}
+
+export interface EnrichmentSuggestion {
+  field: string;
+  value: string;
+  current_value: string | null;
+  is_empty: boolean;
+  confidence: number | null;
+  source: string | null;
+}
+
 export interface AssetVulnerability {
   id: number;
   asset_id: number;
