@@ -7,6 +7,7 @@ from app.models.finding import Finding
 from app.models.risk import Risk
 from app.models.vendor import Vendor
 from app.models.vendor_osint import VendorOSINTResult, VendorOSINTSnapshot
+from app.models.vendor_tier_assignment import VendorTierAssignment
 
 __all__ = [
     "ApplicationRequest",
@@ -21,4 +22,5 @@ __all__ = [
     "AuditLog",
     "VendorOSINTResult",
     "VendorOSINTSnapshot",
+    "VendorTierAssignment",
 ]
