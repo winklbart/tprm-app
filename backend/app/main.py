@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
+from app.api.v1.acceptance import router as acceptance_router
 from app.api.v1.assessment_templates import router as assessment_templates_router
 from app.api.v1.assessments import public_router as assessments_public_router
 from app.api.v1.assessments import router as assessments_router
@@ -52,3 +53,4 @@ app.include_router(audit_logs_router, prefix="/api/v1")
 app.include_router(notifications_router, prefix="/api/v1")
 app.include_router(application_requests_router, prefix="/api/v1")
 app.include_router(tiering_router, prefix="/api/v1")
+app.include_router(acceptance_router, prefix="/api/v1")
