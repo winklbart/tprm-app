@@ -1,6 +1,8 @@
 """CISA Known Exploited Vulnerabilities (KEV) service."""
 from __future__ import annotations
 
+import logging
+
 import httpx
 from sqlalchemy.orm import Session
 
@@ -10,13 +12,17 @@ from app.models.vendor import Vendor
 
 _KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
 
+logger = logging.getLogger(__name__)
+
 
 def run(db: Session, asset: Asset, vendor: Vendor | None) -> dict:
+    logger.info("[CISA-KEV] fetching catalog for asset=%r", asset.name)
     try:
         resp = httpx.get(_KEV_URL, timeout=30, follow_redirects=True)
         resp.raise_for_status()
         data = resp.json()
     except Exception as exc:
+        logger.error("[CISA-KEV] fetch failed: %s", exc)
         return {"error": str(exc), "matches": []}
 
     vulns = data.get("vulnerabilities", [])
@@ -58,6 +64,7 @@ def run(db: Session, asset: Asset, vendor: Vendor | None) -> dict:
 
     db.commit()
     all_matches = kev_matches + direct_matches
+    logger.info("[CISA-KEV] kev_total=%d cross_ref_matches=%d direct_matches=%d", len(vulns), len(kev_matches), len(direct_matches))
     return {
         "kev_total": len(vulns),
         "matches": all_matches,

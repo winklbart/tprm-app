@@ -380,9 +380,20 @@ export default function SecurityIntelPanel({ assetId, vendorId, onScan }: Props)
   }, [assetId, stopPolling]);
 
   useEffect(() => {
-    fetchStatus();
+    getSecurityScanStatus(assetId)
+      .then((data) => {
+        setResults(data);
+        const allDone = data.length > 0 && data.every((r) => r.status === "completed" || r.status === "failed");
+        if (allDone) return;
+        const isActive = data.some((r) => r.status === "pending" || r.status === "running");
+        if (isActive) {
+          setScanning(true);
+          pollRef.current = setInterval(fetchStatus, 2000);
+        }
+      })
+      .catch(() => {});
     return stopPolling;
-  }, [fetchStatus, stopPolling]);
+  }, [assetId, fetchStatus, stopPolling]);
 
   const handleScan = async () => {
     setError(null);

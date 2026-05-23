@@ -1,6 +1,7 @@
 """HaveIBeenPwned domain breach check service."""
 from __future__ import annotations
 
+import logging
 from urllib.parse import urlparse
 
 import httpx
@@ -9,6 +10,8 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.models.asset import Asset
 from app.models.vendor import Vendor
+
+logger = logging.getLogger(__name__)
 
 
 def _extract_domain(website: str) -> str | None:
@@ -23,15 +26,20 @@ def _extract_domain(website: str) -> str | None:
 def run(db: Session, asset: Asset, vendor: Vendor | None) -> dict:
     api_key = settings.hibp_api_key
     if not api_key:
+        logger.info("[HIBP] skipped — HIBP_API_KEY not configured")
         return {"skipped": True, "reason": "HIBP_API_KEY not configured"}
 
     website = vendor.website if vendor else None
     if not website:
+        logger.info("[HIBP] skipped — vendor has no website (vendor=%r)", vendor.name if vendor else None)
         return {"skipped": True, "reason": "Vendor has no website configured"}
 
     domain = _extract_domain(website)
     if not domain:
+        logger.info("[HIBP] skipped — could not parse domain from: %r", website)
         return {"skipped": True, "reason": f"Could not parse domain from: {website}"}
+
+    logger.info("[HIBP] checking domain=%r for vendor=%r", domain, vendor.name if vendor else None)
 
     try:
         resp = httpx.get(
@@ -58,4 +66,5 @@ def run(db: Session, asset: Asset, vendor: Vendor | None) -> dict:
         count = len(emails) if isinstance(emails, list) else 1
         breaches.append({"name": breach_name, "email_count": count})
 
+    logger.info("[HIBP] found %d breaches for domain=%r", len(breaches), domain)
     return {"domain": domain, "breaches": breaches, "total": len(breaches)}

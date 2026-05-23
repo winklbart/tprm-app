@@ -1,12 +1,16 @@
 """NVD / NIST CVE scan service."""
 from __future__ import annotations
 
+import logging
+
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.models.asset import Asset
 from app.models.security import AssetVulnerability
 from app.models.vendor import Vendor
+
+logger = logging.getLogger(__name__)
 
 
 def _extract_cvss(cve) -> tuple[float | None, str]:
@@ -65,11 +69,16 @@ def run(db: Session, asset: Asset, vendor: Vendor | None) -> dict:
     except ImportError:
         return {"error": "nvdlib not installed", "cves": []}
 
-    search_term = asset.name
+    if vendor and vendor.name:
+        search_term = f"{vendor.name} {asset.name}"
+    else:
+        search_term = asset.name
     if asset.version:
         search_term += f" {asset.version}"
 
     api_key = settings.nvd_api_key or None
+
+    logger.info("[NVD] keywordSearch=%r (asset=%r vendor=%r)", search_term, asset.name, vendor.name if vendor else None)
 
     try:
         kwargs: dict = {"keywordSearch": search_term, "limit": 20}
@@ -77,7 +86,10 @@ def run(db: Session, asset: Asset, vendor: Vendor | None) -> dict:
             kwargs["key"] = api_key
         cves = nvdlib.searchCVE(**kwargs)
     except Exception as exc:
+        logger.error("[NVD] search failed: %s", exc)
         return {"error": str(exc), "cves": []}
+
+    logger.info("[NVD] got %d CVEs for query %r", len(cves), search_term)
 
     results = []
     for cve in cves:

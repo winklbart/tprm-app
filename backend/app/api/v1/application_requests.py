@@ -1,7 +1,7 @@
 # backend/app/api/v1/application_requests.py
 from datetime import datetime
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
@@ -121,9 +121,8 @@ def get_request(request_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("", response_model=ApplicationRequestRead, status_code=201)
-def create_request(
+async def create_request(
     payload: ApplicationRequestCreate,
-    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ):
     if payload.criticality not in VALID_CRITICALITIES:
@@ -152,10 +151,9 @@ def create_request(
     db.refresh(req)
 
     if should_auto_scan:
-        async def _bg() -> None:
-            await run_in_threadpool(run_request_scan, req.asset_id, req.id)
-
-        background_tasks.add_task(_bg)
+        await run_in_threadpool(run_request_scan, req.asset_id, req.id)
+        db.expire(req)
+        db.refresh(req)
 
     return req
 
@@ -251,9 +249,8 @@ def reject_request(
 
 
 @router.post("/{request_id}/rescan", status_code=202)
-def rescan_request(
+async def rescan_request(
     request_id: int,
-    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ):
     req = db.get(ApplicationRequest, request_id)
@@ -263,12 +260,8 @@ def rescan_request(
         raise HTTPException(status_code=422, detail="Request has no linked asset to scan")
 
     create_pending_results(db, req.asset_id)
-
-    async def _bg() -> None:
-        await run_in_threadpool(run_request_scan, req.asset_id, req.id)
-
-    background_tasks.add_task(_bg)
-    return {"message": "Rescan started", "asset_id": req.asset_id, "request_id": request_id, "sources": SOURCES}
+    await run_in_threadpool(run_request_scan, req.asset_id, req.id)
+    return {"message": "Rescan complete", "asset_id": req.asset_id, "request_id": request_id, "sources": SOURCES}
 
 
 @router.get("/{request_id}/history", response_model=list[HistoryRead])
