@@ -1,11 +1,11 @@
 # Implementierungsplan: Pink-Felder der TPRM-App (OSINT & Co.)
 
-> Status-Stand: OSINT-Kern fertig & lokal committet (`0e89440` auf Branch
-> `claude/bold-ptolemy-yWggY`). Push aus der Web-Session scheiterte an
-> fehlenden Schreibrechten (403) — im Terminal pushen.
+> Status-Stand: Phase 1–5 vollständig abgeschlossen und auf `master` gepusht
+> (letzter relevanter Commit: `c58af19`). Application-Request-Flow ebenfalls
+> fertig (Phase 4b). Offene Punkte: Phase 6–8 sowie zwei API-Keys konfigurieren.
 
 ## Legende
-- [x] erledigt (committet in `0e89440`)
+- [x] erledigt (committet auf `master`)
 - [ ] offen
 
 ---
@@ -58,20 +58,41 @@ Vendor-OSINT spiegelt das bestehende asset-bezogene `security_intel`-Muster
 - [ ] AP3b.2 **Asset-Anreicherung** (Hersteller/Version normalisieren für bessere
       CVE-Treffer) — noch offen
 
-## Phase 4 — Bestandskunden-Bulk-Lauf  [teilweise]
+## Phase 4 — Bestandskunden-Bulk-Lauf  [x]
 - [x] AP4.1 `POST /vendors/osint-scan/bulk` (gedrosselt, nur ungeprüfte)
 - [x] AP4.2 Bulk-Button „OSINT: Bestandskunden prüfen" auf Vendor-Liste
 - [ ] Optional: per-Vendor „OSINT ausstehend"-Badge in der Liste
       (erfordert Erweiterung des List-Endpoints)
 
+## Phase 4b — Application-Request-Workflow  [x]
+Vollständig implementiert (nicht im ursprünglichen Plan — nachträglich ergänzt).
+- [x] AP4b.1 `models/application_request.py` + Migration
+- [x] AP4b.2 `api/v1/application_requests.py` — 9 Endpoints (CRUD, Status,
+      Approve/Reject, Rescan)
+- [x] AP4b.3 Frontend: Sidebar-Badge, Kanban-Board (`/requests`),
+      4-Schritt-Wizard (`/requests/new`), Detail-Seite (`/requests/[id]`)
+- [x] AP4b.4 `services/request_scan.py` — koppelt Asset-Scan an Request-Status
+      (`security_scan → assessment`)
+- [x] AP4b.5 **Bug-Fix** (`c58af19`): Scan synchron statt BackgroundTask
+      (Docker-Zuverlässigkeit); NVD-Query um Vendor-Name erweitert; INFO-Logging
+      in allen Scan-Services; `SecurityIntelPanel` startet Polling bei
+      pending/running Ergebnissen automatisch beim Seitenaufruf
+
 ---
 
-## Phase 5 — Auto-Tiering + Acceptance-Criteria  [ ]
-- [ ] AP5.1 `services/tiering.py`: Tier 1–4 aus `vendor.criticality` +
-      `asset.data_classification`
-- [ ] AP5.2 `services/acceptance_criteria.py`: Regelwerk (JSON-Config),
-      KEV/Sanktion/Score-Schwelle → pass | review | reject; in Auswertung &
-      Freigabe-Workflow einbinden
+## Phase 5 — Auto-Tiering + Acceptance-Criteria  [x]
+- [x] AP5.1 `services/tiering.py`: Tier 1–4 aus `vendor.criticality` +
+      `asset.data_classification` (Commits `60cea79`, `60cea79`)
+- [x] AP5.2 `services/acceptance_criteria.py`: Regelwerk (YAML-Config),
+      KEV/Sanktion/Score-Schwelle → pass | review | reject (`68f0666`)
+- [x] AP5.3 Modelle `VendorTierAssignment` + `AssessmentAcceptance`,
+      Migration `0008` (`8915aa1`, `3900ed9`, `20b8400`)
+- [x] AP5.4 Config-Dateien `tiering-matrix.yaml` + `acceptance-criteria.yaml`
+      (`62b0ce0`)
+- [x] AP5.5 Schemas + Endpoints `POST /vendors/{id}/re-evaluate-tier` +
+      `POST /assessments/{id}/evaluate-acceptance` (`ba55ccc`–`014a232`)
+- [x] AP5.6 Integration: `determine_tier()` nach OSINT-Bulk-Scan (`3d9a8cc`);
+      `evaluate_acceptance()` bei Assessment-Abschluss (`75bb8aa`)
 
 ## Phase 6 — Tier 4 Quick Check (KI + OSINT, kein Fragebogen)  [ ]
 - [ ] AP6.1 `services/quick_check.py`: orchestriert OSINT + Asset-Security-Scan +
@@ -113,11 +134,17 @@ Vendor-OSINT spiegelt das bestehende asset-bezogene `security_intel`-Muster
 5. Bestandskunden: mehrere Vendors ohne Snapshot → „OSINT: Bestandskunden
    prüfen" auf der Liste auslösen
 
+## Bekannte offene TODOs (API-Keys)
+- **Anthropic API Key** (`ANTHROPIC_API_KEY`): Claude AI-Analyse gibt 401 zurück
+  — Key in `.env` konfigurieren
+- **OpenSanctions API Key** (`OPENSANCTIONS_API_KEY`): Sanctions-Check deaktiviert
+  bis Key gesetzt ist
+- **HIBP API Key** (`HIBP_API_KEY`): HaveIBeenPwned-Check wird übersprungen
+  (Free-Tier-Key genügt für die meisten Use-Cases)
+
 ## Hinweis für Terminal-Fortsetzung
-- Committet: `0e89440` (23 Dateien) auf `claude/bold-ptolemy-yWggY`
-- Noch ungetrackt/uncommittet aus der Web-Session: `frontend/package-lock.json`
-  und `frontend/tsconfig.tsbuildinfo` (entstanden durch `npm install`/`tsc`) —
-  nach Bedarf committen oder verwerfen.
-- Verifiziert: Backend-Import + Routen-Registrierung OK, Alembic-Kette OK,
-  Frontend `tsc --noEmit` fehlerfrei. End-to-End gegen echte DB stand in der
-  Web-Session nicht zur Verfügung.
+- Alle Commits auf `master` gepusht (aktuellster: `c58af19`)
+- App läuft in Docker Compose (`docker compose up`), Backend auf Port 8000,
+  Frontend auf Port 3000
+- End-to-End verifiziert (Playwright): Request-Wizard → Sync-Scan → Detail-Seite
+  zeigt `Assessment`-Status + NVD/CISA-KEV-Ergebnisse ohne Hänger
